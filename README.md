@@ -26,7 +26,7 @@ It is one HTML file. There is nothing to install and no account. Your images and
 2. Pick a state in the state library and move the sliders on the right. The preview updates as you go.
 3. To try it on your own design, open Stage setup and upload a background image and a motion graphic. You can also drop a file onto either row.
 4. Click Adjust placement and drag the layer where it belongs. The handles resize it, Shift keeps the proportions, and the arrow keys move it one pixel at a time.
-5. Click Export all states, or Copy current state for just one, and hand the text or the JSON to the person who builds the real thing.
+5. Click Export all states, or Copy this state for just one, and hand the text or the JSON to the person who builds the real thing.
 
 ![Placing an uploaded graphic on an uploaded background](docs/custom-stage.png)
 
