@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice UI Motion Studio</title>
+<meta name="description" content="Design voice assistant UI motion in the browser: tune the listening, thinking and speaking glow per state, try it on your own design, and export a motion spec.">
+<meta property="og:title" content="Voice UI Motion Studio">
+<meta property="og:description" content="Design voice assistant UI motion in the browser: tune the listening, thinking and speaking glow per state, try it on your own design, and export a motion spec.">
+<meta property="og:image" content="https://eziviszz.github.io/voice-ui-motion-studio/docs/overview.png">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#1f2328;--sub:#6b7280;--line:#e3e6ea;--accent:#0d7a6f;--bg:#f5f6f7}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:white;color:var(--ink);padding:8px 12px;border-radius:8px;font-weight:550}
+button:hover{border-color:#8cc9c0}
+button.primary{background:var(--accent);border-color:var(--accent);color:white}
+button.active{background:#e2f3f0;color:#0a5f57;border-color:#9ccfc7}
+button:disabled{opacity:.45;cursor:default}
+button:disabled:hover{border-color:var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+header{height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#fff;border-bottom:1px solid var(--line);gap:12px}
+h1{font-size:19px;margin:0;letter-spacing:-.5px}
+h1 .thin{font-weight:400;color:#9aa1ab}
+header small,.muted{color:var(--sub);font-size:12px}
+header .actions{display:flex;gap:8px;align-items:center}
+.lang{display:inline-flex}
+.lang button{padding:6px 10px;font-size:12px;border-radius:0;position:relative}
+.lang button:first-child{border-radius:8px 0 0 8px}
+.lang button:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
+.lang button.active{z-index:1}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 390px;height:calc(100dvh - 68px);overflow:hidden}
+.left{padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0;overflow:auto}
+.right{padding:20px;background:#fff;border-left:1px solid var(--line);overflow-y:auto;min-width:0}
+.section-title{font-size:11px;letter-spacing:1.35px;text-transform:uppercase;color:var(--sub);font-weight:650;margin:0}
+html[lang^=zh] .section-title{letter-spacing:.6px}
+.states{display:flex;gap:7px;flex-wrap:wrap}
+.states button{font-size:12px;padding:7px 11px}
+.preview{background:white;border:1px solid var(--line);border-radius:15px;min-height:250px;flex:1;display:flex;flex-direction:column;gap:12px;padding:18px;justify-content:space-between}
+.preview-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.preview-head .current{font-size:16px;font-weight:650;margin-top:3px}
+.head-actions{display:flex;gap:8px}
+.inputbar-stage{flex:1;min-height:145px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#eef6f4 0%,#fff 70%);border-radius:10px}
+.inputbar{position:relative;width:min(100%,804px,calc(52vh * var(--ar,6.931)));aspect-ratio:var(--ar,6.931);container-type:inline-size}
+.shell{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+.glowclip{position:absolute;overflow:hidden;pointer-events:none}
+.glowclip canvas{display:block;width:100%;height:100%}
+.label{position:absolute;left:50%;top:39.65%;transform:translate(-50%,-50%);font-size:2cqw;font-style:italic;color:#606e8a;white-space:nowrap;pointer-events:none}
+.label.dots{font-style:normal;color:#0d7a6f;font-size:1.2cqw;letter-spacing:.28cqw}
+.regionbox{position:absolute;z-index:2;border:1px dashed var(--accent);cursor:move;touch-action:none;user-select:none}
+.regionbox:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.regionbox i{position:absolute;width:9px;height:9px;margin:-5px 0 0 -5px;background:#fff;border:1px solid var(--accent);border-radius:2px}
+.regionbox i[data-dir=nw]{left:0;top:0;cursor:nwse-resize}
+.regionbox i[data-dir=n]{left:50%;top:0;cursor:ns-resize}
+.regionbox i[data-dir=ne]{left:100%;top:0;cursor:nesw-resize}
+.regionbox i[data-dir=e]{left:100%;top:50%;cursor:ew-resize}
+.regionbox i[data-dir=se]{left:100%;top:100%;cursor:nwse-resize}
+.regionbox i[data-dir=s]{left:50%;top:100%;cursor:ns-resize}
+.regionbox i[data-dir=sw]{left:0;top:100%;cursor:nesw-resize}
+.regionbox i[data-dir=w]{left:0;top:50%;cursor:ew-resize}
+.inputbar.adjusting .label{pointer-events:auto;cursor:move;touch-action:none;user-select:none;z-index:3;outline:1px dashed var(--accent);outline-offset:4px}
+.subpanel{background:white;border:1px solid var(--line);border-radius:13px;padding:16px}
+.glowview{height:clamp(75px,13vh,150px);border:1px solid #e9ecef;border-radius:8px;overflow:hidden;margin-top:10px;background:#fff}
+.glowview canvas{display:block;width:100%;height:100%}
+.signals{width:100%;height:56px;display:block;margin-top:5px}
+.legend{display:flex;gap:18px;font-size:11px;color:var(--sub)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.group{border-bottom:1px solid var(--line);padding:0 0 16px;margin:0 0 16px}
+.group:last-child{border-bottom:0}
+.group h2{font-size:15px;margin:0 0 12px}
+.group .row h2{margin:0}
+details.group>summary{cursor:pointer;margin:0 0 12px}
+details.group:not([open])>summary{margin:0}
+details.group>summary h2{display:inline;margin:0}
+.asset{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:9px;margin:0 0 8px}
+.asset.drop{border-color:var(--accent);background:#f1f4f5}
+.thumb{flex:none;width:56px;height:36px;object-fit:contain;border-radius:5px;background:#f1f4f5}
+.asset-text{flex:1;min-width:0}
+.asset-kind{font-size:12px;font-weight:550}
+.asset-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asset-actions{display:flex;flex-direction:column;gap:4px}
+.asset-actions button{font-size:12px;padding:4px 9px;white-space:nowrap}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 0;font-size:12px;font-weight:550}
+.checks label{display:flex;align-items:center;gap:6px}
+.checks input{accent-color:var(--accent);margin:0}
+.control select{border:1px solid var(--line);border-radius:7px;padding:4px 8px;background:#fff;color:var(--ink);font-size:12px}
+.wide{width:100%;margin-top:14px}
+.labelinput{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px 10px;margin:7px 0 12px}
+.palettes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 15px}
+.palette{padding:6px;text-align:left;font-size:11px}
+.swatch{height:18px;border-radius:4px;display:block;margin-bottom:4px}
+.control{margin:10px 0 0}
+.control label{font-size:12px;font-weight:550}
+.control output{font:12px ui-monospace,monospace;color:#0a5f57}
+.control input[type=range]{width:100%;height:18px;accent-color:var(--accent);margin:4px 0 0;cursor:ew-resize}
+.control input[type=range]:disabled{cursor:default;opacity:.45}
+.layer{padding:5px 0}
+.layer label{display:flex;align-items:center;gap:4px}
+.layer input[type=checkbox]{accent-color:var(--accent);margin:0 4px 0 0}
+.layer .hint{font-size:11px;color:var(--sub);margin-top:0}
+.export{display:grid;gap:8px}
+.export button{width:100%;font-size:12px}
+.vector{font:12px ui-monospace,monospace;padding:10px;background:#f1f4f5;border-radius:7px;overflow-wrap:anywhere}
+.footnote{font-size:11px;color:var(--sub)}
+.toggle{font-size:12px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1f2328;color:white;border-radius:8px;padding:10px 16px;z-index:10;display:none;max-width:90vw}
+.dialog{width:min(850px,94vw);border:1px solid var(--line);border-radius:13px;padding:20px;box-shadow:0 14px 50px #1f232836}
+.dialog::backdrop{background:#1f232855}
+.dialog h2{margin:0;font-size:17px}
+.dialog textarea{width:100%;height:55vh;resize:vertical;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:8px;font:12px/1.55 ui-monospace,monospace}
+.ref{height:38px;width:180px;object-fit:fill;border-radius:5px}
+.ref.contain{object-fit:contain;background:#f1f4f5}
+.refrow{display:flex;align-items:center;gap:10px;margin-top:8px}
+.hidden{display:none!important}
+@media(min-width:1500px){.workspace{grid-template-columns:minmax(0,1fr) 440px}.left{padding:32px;gap:20px}}
+@media(max-height:760px) and (min-width:850px){.left{padding:16px;gap:12px}.preview{min-height:200px}.glowview{height:85px}.subpanel{padding:12px}.inputbar-stage{min-height:105px}}
+@media(max-width:849px){header{height:auto;min-height:60px;padding:10px 14px;flex-wrap:wrap}.workspace{display:flex;flex-direction:column;height:auto;overflow:visible}.left{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px;gap:9px;overflow:visible;box-shadow:0 4px 12px #1f232810}.preview{min-height:140px;padding:10px}.inputbar-stage{min-height:85px}.inputbar{width:min(100%,804px,calc(26vh * var(--ar,6.931)))}.left .subpanel{display:none}.right{border-left:0;padding:18px;overflow:visible}.states{gap:5px}.states button{font-size:11px;padding:5px 7px}header small{display:none}.headerexport{display:none}.preview .footnote{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Voice UI Motion <span class="thin">/ Studio</span></h1>
+    <small data-i18n="tagline"></small>
+  </div>
+  <div class="actions">
+    <div class="lang" role="group" data-i18n-aria="language">
+      <button type="button" id="lang-en" lang="en">EN</button>
+      <button type="button" id="lang-zh" lang="zh-Hans">中文</button>
+    </div>
+    <span class="muted" id="saved"></span>
+    <button type="button" id="pause"></button>
+    <button type="button" class="primary headerexport" id="topExport" data-i18n="exportAll"></button>
+  </div>
+</header>
+
+<main class="workspace">
+  <section class="left">
+    <div class="row">
+      <p class="section-title" data-i18n="stateLibrary"></p>
+      <span class="muted" data-i18n="stateCount"></span>
+    </div>
+    <div class="states" id="states"></div>
+
+    <section class="preview">
+      <div class="preview-head">
+        <div>
+          <p class="section-title" data-i18n="livePreview"></p>
+          <div class="current" id="currentState"></div>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="toggle" id="adjust"></button>
+          <button type="button" class="toggle" id="compare"></button>
+        </div>
+      </div>
+      <div class="inputbar-stage">
+        <div class="inputbar" id="inputbarBox">
+          <img class="shell" id="shell" draggable="false" data-i18n-alt="altShell">
+          <div class="glowclip" id="layerClip"><canvas id="inputbar"></canvas></div>
+          <span class="label" id="inputbarLabel"></span>
+          <div class="regionbox hidden" id="regionBox" tabindex="0" role="group" data-i18n-aria="layerBox">
+            <i data-dir="nw"></i><i data-dir="n"></i><i data-dir="ne"></i><i data-dir="e"></i>
+            <i data-dir="se"></i><i data-dir="s"></i><i data-dir="sw"></i><i data-dir="w"></i>
+          </div>
+        </div>
+      </div>
+      <div class="row footnote">
+        <span id="stageNote"></span>
+        <span id="stageNote2" data-i18n="timeDriven"></span>
+      </div>
+    </section>
+
+    <section class="subpanel">
+      <div class="row">
+        <p class="section-title" data-i18n="isolated"></p>
+        <span class="muted" id="viewMode"></span>
+      </div>
+      <div class="glowview"><canvas id="glow"></canvas></div>
+      <div class="refrow">
+        <img class="ref" id="ref" data-i18n-alt="altRef">
+        <span class="muted" id="refCaption"></span>
+      </div>
+    </section>
+
+    <section class="subpanel">
+      <p class="section-title" data-i18n="signals"></p>
+      <canvas class="signals" id="signals"></canvas>
+      <div class="legend">
+        <span style="color:#0d7a6f">● <span data-i18n="spread"></span></span>
+        <span style="color:#5b7bb8">● <span data-i18n="intensity"></span></span>
+        <span style="color:#b0843c">● <span data-i18n="drift"></span></span>
+      </div>
+    </section>
+  </section>
+
+  <aside class="right">
+    <details class="group" id="stagePanel" open>
+      <summary><h2 data-i18n="stageSetup"></h2></summary>
+      <div class="asset" id="bgRow">
+        <img class="thumb" id="bgThumb" alt="">
+        <div class="asset-text">
+          <div class="asset-kind" data-i18n="bgImage"></div>
+          <div class="muted asset-name" id="bgName"></div>
+        </div>
+        <div class="asset-actions">
+          <button type="button" id="bgUpload" data-i18n="upload" data-i18n-aria="uploadBg"></button>
+          <button type="button" id="bgReset" data-i18n="useSample"></button>
+        </div>
+        <input type="file" id="bgFile" accept="image/*" hidden>
+      </div>
+      <div class="asset" id="gfxRow">
+        <img class="thumb" id="gfxThumb" alt="">
+        <div class="asset-text">
+          <div class="asset-kind" data-i18n="gfx"></div>
+          <div class="muted asset-name" id="gfxName"></div>
+        </div>
+        <div class="asset-actions">
+          <button type="button" id="gfxUpload" data-i18n="upload" data-i18n-aria="uploadGfx"></button>
+          <button type="button" id="gfxReset" data-i18n="useBuiltin"></button>
+        </div>
+        <input type="file" id="gfxFile" accept="image/*,.svg" hidden>
+      </div>
+      <p class="footnote" data-i18n="assetHint"></p>
+      <div class="checks">
+        <label><input type="checkbox" id="clip"><span data-i18n="clip"></span></label>
+        <label><input type="checkbox" id="showLabel"><span data-i18n="showLabel"></span></label>
+      </div>
+      <div class="control">
+        <div class="row"><label for="radius" data-i18n="radius"></label><output id="radiusOut"></output></div>
+        <input type="range" id="radius" min="0" max="50" step="1">
+      </div>
+      <div class="control row" id="anchorCtl">
+        <label for="anchor" data-i18n="anchor"></label>
+        <select id="anchor">
+          <option value="bottom" data-i18n="anchorBottom"></option>
+          <option value="center" data-i18n="anchorCenter"></option>
+          <option value="top" data-i18n="anchorTop"></option>
+        </select>
+      </div>
+      <button type="button" class="toggle wide" id="resetStage" data-i18n="resetStage"></button>
+    </details>
+
+    <div class="group">
+      <div class="row">
+        <h2 id="editorTitle"></h2>
+        <button type="button" id="resetState" class="toggle" data-i18n="resetState"></button>
+      </div>
+      <label class="muted" for="displayText" data-i18n="displayText"></label>
+      <input id="displayText" class="labelinput" data-i18n-ph="displayPh">
+      <p class="section-title" id="baseTitle"></p>
+      <div class="palettes" id="palettes"></div>
+      <div id="baseControls"></div>
+    </div>
+
+    <div class="group">
+      <h2 data-i18n="mixer"></h2>
+      <p class="muted" style="margin-top:-6px" data-i18n="mixerHint"></p>
+      <div id="layers"></div>
+    </div>
+
+    <div class="group">
+      <p class="section-title" data-i18n="vector"></p>
+      <div class="vector" id="vector" style="margin-top:8px"></div>
+    </div>
+
+    <div class="group export">
+      <h2 data-i18n="exportTitle"></h2>
+      <button type="button" id="copyState" data-i18n="copyState"></button>
+      <button type="button" class="primary" id="copyAll" data-i18n="copyAll"></button>
+      <button type="button" id="downloadJson" data-i18n="downloadJson"></button>
+      <button type="button" id="viewSpec" data-i18n="viewSpec"></button>
+      <button type="button" id="resetAll" data-i18n="resetAll"></button>
+      <p class="footnote" data-i18n="exportNote"></p>
+    </div>
+  </aside>
+</main>
+
+<div id="toast" class="toast" role="status"></div>
+
+<dialog id="dialog" class="dialog">
+  <div class="row">
+    <h2 data-i18n="specTitle"></h2>
+    <button type="button" id="closeDialog" data-i18n="close"></button>
+  </div>
+  <textarea id="exportText" spellcheck="false"></textarea>
+  <div class="row">
+    <button type="button" id="downloadText" data-i18n="downloadTxt"></button>
+    <button type="button" class="primary" id="copyDialog" data-i18n="copyText"></button>
+  </div>
+</dialog>
+
+<script>
+/* ---------- Built-in sample ---------- */
+const SAMPLE={name:'Built-in sample input bar',w:804,h:116,
+  base:'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22804%22%20height=%22116%22%20viewBox=%220%200%20804%20116%22%3E%20%3Cdefs%3E%3Cfilter%20id=%22s%22%20x=%22-10%25%22%20y=%22-80%25%22%20width=%22120%25%22%20height=%22300%25%22%3E%3CfeGaussianBlur%20stdDeviation=%229%22/%3E%3C/filter%3E%3C/defs%3E%20%3Crect%20x=%2252%22%20y=%2244%22%20width=%22700%22%20height=%2240%22%20rx=%2214%22%20fill=%22%231f2328%22%20opacity=%22.12%22%20filter=%22url(%23s)%22/%3E%20%3Crect%20x=%2226%22%20y=%2218%22%20width=%22752%22%20height=%2256%22%20rx=%2210.5%22%20fill=%22%23fff%22%20stroke=%22%23c7ccd4%22%20stroke-width=%221.5%22/%3E%20%3Cg%20transform=%22translate(744%2046)%22%20fill=%22none%22%20stroke=%22%238a919c%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%3E%20%3Crect%20x=%22-3.6%22%20y=%22-10%22%20width=%227.2%22%20height=%2213%22%20rx=%223.6%22/%3E%3Cpath%20d=%22M-7.5%200a7.5%207.5%200%200%200%2015%200M0%207.5v4.5%22/%3E%20%3C/g%3E%20%3C/svg%3E',
+  active:'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22804%22%20height=%22116%22%20viewBox=%220%200%20804%20116%22%3E%20%3Cdefs%3E%3Cfilter%20id=%22s%22%20x=%22-10%25%22%20y=%22-80%25%22%20width=%22120%25%22%20height=%22300%25%22%3E%3CfeGaussianBlur%20stdDeviation=%229%22/%3E%3C/filter%3E%3C/defs%3E%20%3Crect%20x=%2252%22%20y=%2244%22%20width=%22700%22%20height=%2240%22%20rx=%2214%22%20fill=%22%231f2328%22%20opacity=%22.12%22%20filter=%22url(%23s)%22/%3E%20%3Crect%20x=%2226%22%20y=%2218%22%20width=%22752%22%20height=%2256%22%20rx=%2210.5%22%20fill=%22%23fff%22%20stroke=%22%23c7ccd4%22%20stroke-width=%221.5%22/%3E%20%3Cg%20transform=%22translate(744%2046)%22%20fill=%22none%22%20stroke=%22%230d7a6f%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%3E%20%3Crect%20x=%22-3.6%22%20y=%22-10%22%20width=%227.2%22%20height=%2213%22%20rx=%223.6%22/%3E%3Cpath%20d=%22M-7.5%200a7.5%207.5%200%200%200%2015%200M0%207.5v4.5%22/%3E%20%3C/g%3E%20%3C/svg%3E',
+  ref:'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22752%22%20height=%2296%22%20viewBox=%220%200%20752%2096%22%3E%20%3Cdefs%3E%3Cfilter%20id=%22b%22%20x=%22-20%25%22%20y=%22-90%25%22%20width=%22140%25%22%20height=%22280%25%22%3E%3CfeGaussianBlur%20stdDeviation=%2216%22/%3E%3C/filter%3E%3C/defs%3E%20%3Crect%20width=%22752%22%20height=%2296%22%20fill=%22%23fff%22/%3E%20%3Cg%20filter=%22url(%23b)%22%20opacity=%22.85%22%3E%20%3Cellipse%20cx=%22150%22%20cy=%22102%22%20rx=%22170%22%20ry=%2246%22%20fill=%22%23BDEBD3%22/%3E%20%3Cellipse%20cx=%22376%22%20cy=%22102%22%20rx=%22180%22%20ry=%2252%22%20fill=%22%23A3E0DC%22/%3E%20%3Cellipse%20cx=%22602%22%20cy=%22102%22%20rx=%22170%22%20ry=%2246%22%20fill=%22%23B0D6F5%22/%3E%20%3C/g%3E%20%3C/svg%3E'};
+
+/* ---------- Motion model ---------- */
+/* height / opacity drive the built-in glow; gHeight / gOpacity drive an uploaded graphic (100% = as designed). */
+const defaults={
+  "Connecting":{label:"Connecting",palette:"mint",height:62,opacity:42,gHeight:90,gOpacity:90,speed:1,breath:15,flow:25,wave:0,pulse:0,sweep:60,noise:0},
+  "Listening":{label:"Listening",palette:"sky",height:55,opacity:36,gHeight:80,gOpacity:75,speed:.65,breath:35,flow:12,wave:0,pulse:0,sweep:0,noise:0},
+  "User Speaking":{label:"Listening",palette:"sky",height:62,opacity:48,gHeight:90,gOpacity:100,speed:1.4,breath:0,flow:12,wave:55,pulse:45,sweep:0,noise:25},
+  "Thinking":{label:"Thinking",palette:"mint",height:58,opacity:42,gHeight:85,gOpacity:90,speed:.85,breath:15,flow:65,wave:10,pulse:0,sweep:30,noise:0},
+  "Assistant Speaking":{label:"Speaking",palette:"mint",height:70,opacity:48,gHeight:100,gOpacity:100,speed:1.2,breath:0,flow:25,wave:65,pulse:35,sweep:0,noise:35},
+  "Processing":{label:"Processing",palette:"mint",height:60,opacity:42,gHeight:85,gOpacity:90,speed:1,breath:10,flow:25,wave:0,pulse:0,sweep:75,noise:0},
+  "Idle":{label:"",palette:"mint",height:38,opacity:22,gHeight:55,gOpacity:45,speed:.4,breath:15,flow:0,wave:0,pulse:0,sweep:0,noise:0},
+  "Muted":{label:"Muted",palette:"mint",height:25,opacity:10,gHeight:35,gOpacity:20,speed:1,breath:0,flow:0,wave:0,pulse:0,sweep:0,noise:0}
+};
+const palettes={
+  sky:{hex:['#BDE3FA','#A6CBF7','#B4C4F5'],rgb:[[189,227,250],[166,203,247],[180,196,245]]},
+  sunrise:{hex:['#FFD6B0','#FFBFC9','#F5C2E7'],rgb:[[255,214,176],[255,191,201],[245,194,231]]},
+  mint:{hex:['#BDEBD3','#A3E0DC','#B0D6F5'],rgb:[[189,235,211],[163,224,220],[176,214,245]]}
+};
+const layers=['breath','flow','wave','pulse','sweep','noise'];
+const baseControls={
+  glow:[['height','ctlSpread',5,100,1],['opacity','ctlIntensity',0,100,1],['speed','ctlSpeed',.1,3,.05]],
+  graphic:[['gHeight','ctlScale',5,100,1],['gOpacity','ctlOpacity',0,100,1],['speed','ctlSpeed',.1,3,.05]]
+};
+const STAGE_DEFAULT={box:{x:.0336,y:.1638,w:.9328,h:.4655},clip:true,radius:17,anchor:'bottom',showLabel:true,label:{x:.5,y:.3965}};
+const ANCHORS=['bottom','center','top'];
+const MAX_BYTES=20*1024*1024;
+
+/* ---------- Interface text ---------- */
+const I18N={
+  en:{
+    tagline:'Procedural motion · State-based design',
+    language:'Language',
+    statusLocal:'Local session',statusSaved:'Saved locally',statusSession:'Session only',
+    pause:'Pause',play:'Play',exportAll:'Export all states',
+    stateLibrary:'State library',stateCount:'8 independent states',
+    livePreview:'Live preview',compare:'Compare static',showMotion:'Show motion',
+    adjust:'Adjust placement',adjustDone:'Done',
+    noteSample:'Sample input bar',noteUpload:'Uploaded image',
+    noteGlow:'live composited glow',noteGraphic:'live composited graphic',
+    timeDriven:'Time-driven / no microphone',
+    adjustHint:'Drag the layer to move it. Drag a handle to resize; hold Shift to keep proportions. The status text can be dragged too.',
+    isolated:'Isolated layer · enlarged',procedural:'Procedural',staticBase:'Static base',
+    refSample:'Source reference · built-in glow',refUpload:'Source reference · uploaded file',
+    signals:'Motion signals',spread:'Spread',intensity:'Intensity',drift:'Drift',
+    stageSetup:'Stage setup',
+    bgImage:'Background image',bgSample:'Sample',
+    gfx:'Motion graphic',gfxBuiltin:'Built-in procedural glow',
+    upload:'Upload…',uploadBg:'Upload a background image',uploadGfx:'Upload a motion graphic',
+    useSample:'Use sample',useBuiltin:'Use built-in',
+    assetHint:'Background: PNG, JPG, WebP or SVG. Motion graphic: SVG works best; PNG, WebP and JPG also work. You can also drop a file onto either row.',
+    clip:'Clip to layer box',showLabel:'Show status text',radius:'Corner radius',
+    anchor:'Vertical anchor',anchorBottom:'Bottom',anchorCenter:'Center',anchorTop:'Top',
+    resetStage:'Reset stage',layerBox:'Motion layer box',
+    resetState:'Reset state',displayText:'Display text',displayPh:'Empty = five dots',
+    baseGlow:'Base glow',baseLayer:'Base layer',
+    ctlSpread:'Vertical spread',ctlIntensity:'Intensity',ctlSpeed:'Playback speed',ctlScale:'Vertical scale',ctlOpacity:'Opacity',
+    mixer:'Motion layer mixer',mixerHint:'Mix procedural behaviors; zero disables a layer.',
+    vector:'Motion vector [B, F, W, P, S, N]',
+    exportTitle:'Export motion specification',copyState:'Copy current state prompt',copyAll:'Copy all states prompt',
+    downloadJson:'Download motion system JSON',viewSpec:'View / edit exported text',resetAll:'Reset all states',
+    exportNote:'Changes are stored locally in this browser when supported. Export a JSON backup to keep your work. The exported specification is always written in English.',
+    specTitle:'Motion specification',close:'Close',downloadTxt:'Download .txt',copyText:'Copy text',
+    toastReset:'State reset',confirmReset:'Reset all eight states to the original studio settings?',
+    toastCopied:'Copied to clipboard',toastManual:'Select and copy the text manually',
+    toastBadFile:'This file could not be read as an image.',toastTooBig:'This file is over 20 MB. Please use a smaller one.',
+    toastNoStore:'Too large to store in this browser. The upload stays for this session only.',
+    toastBg:'Background replaced',toastGfx:'Motion graphic replaced',toastStage:'Stage reset',
+    altShell:'Background image',altRef:'Motion graphic reference',
+    enable:n=>'Enable '+n,
+    palettes:{sky:'Sky',sunrise:'Sunrise',mint:'Mint'},
+    states:{},
+    layers:{
+      breath:['Breathing','Synchronous spread and opacity breathing.'],
+      flow:['Horizontal Flow','Slow horizontal movement of color fields.','Slow horizontal movement across the layer.'],
+      wave:['Organic Wave','Phase-shifted vertical variation across the glow.','Phase-shifted vertical variation across the width.'],
+      pulse:['Rhythmic Pulse','Synthetic speech-like intensity and spread pulses.'],
+      sweep:['Loading Sweep','Broad highlight travels horizontally.'],
+      noise:['Fluid Turbulence','Continuous irregular drift and deformation.']
+    }
+  },
+  zh:{
+    tagline:'程序化动效 · 按状态设计',
+    language:'语言',
+    statusLocal:'本地会话',statusSaved:'已保存到本地',statusSession:'仅本次会话',
+    pause:'暂停',play:'播放',exportAll:'导出全部状态',
+    stateLibrary:'状态库',stateCount:'8 个独立状态',
+    livePreview:'实时预览',compare:'对比静态',showMotion:'显示动效',
+    adjust:'调整位置',adjustDone:'完成',
+    noteSample:'示例输入框',noteUpload:'上传的图片',
+    noteGlow:'实时合成光效',noteGraphic:'实时合成图形',
+    timeDriven:'时间驱动 / 不使用麦克风',
+    adjustHint:'拖动图层可以移动；拖动控制点可以缩放，按住 Shift 保持比例。状态文字也可以拖动。',
+    isolated:'单独图层 · 放大',procedural:'程序化',staticBase:'静态基准',
+    refSample:'来源参考 · 内置光效',refUpload:'来源参考 · 上传的文件',
+    signals:'动效信号',spread:'扩散',intensity:'强度',drift:'漂移',
+    stageSetup:'舞台设置',
+    bgImage:'背景图片',bgSample:'内置示例',
+    gfx:'动效图形',gfxBuiltin:'内置程序化光效',
+    upload:'上传…',uploadBg:'上传背景图片',uploadGfx:'上传动效图形',
+    useSample:'用回示例',useBuiltin:'用回内置',
+    assetHint:'背景图片支持 PNG、JPG、WebP、SVG。动效图形推荐 SVG，也支持 PNG、WebP、JPG。也可以把文件直接拖到对应的那一行。',
+    clip:'裁切到图层框内',showLabel:'显示状态文字',radius:'圆角',
+    anchor:'纵向锚点',anchorBottom:'底部',anchorCenter:'居中',anchorTop:'顶部',
+    resetStage:'重置舞台',layerBox:'动效图层框',
+    resetState:'重置状态',displayText:'显示文字',displayPh:'留空 = 五个圆点',
+    baseGlow:'基础光效',baseLayer:'基础图层',
+    ctlSpread:'基础高度',ctlIntensity:'基础浓度',ctlSpeed:'整体速度',ctlScale:'纵向缩放',ctlOpacity:'不透明度',
+    mixer:'动效层混合',mixerHint:'混合多种程序化行为；调到 0 就关闭该层。',
+    vector:'动效向量 [B, F, W, P, S, N]',
+    exportTitle:'导出动效规格',copyState:'复制当前状态的提示词',copyAll:'复制全部状态的提示词',
+    downloadJson:'下载动效系统 JSON',viewSpec:'查看 / 编辑导出文本',resetAll:'重置全部状态',
+    exportNote:'浏览器支持时，修改会保存在本机浏览器里。想长期保留，请导出 JSON 备份。导出的规格文本固定为英文。',
+    specTitle:'动效规格',close:'关闭',downloadTxt:'下载 .txt',copyText:'复制文本',
+    toastReset:'状态已重置',confirmReset:'把全部八个状态恢复为初始设置？',
+    toastCopied:'已复制到剪贴板',toastManual:'请手动选中并复制文本',
+    toastBadFile:'无法把这个文件读取为图片。',toastTooBig:'文件超过 20 MB，请换一个小一点的。',
+    toastNoStore:'文件太大，浏览器存不下，只在本次会话里保留。',
+    toastBg:'背景已替换',toastGfx:'动效图形已替换',toastStage:'舞台已重置',
+    altShell:'背景图片',altRef:'动效图形参考',
+    enable:n=>'启用'+n,
+    palettes:{sky:'晴空',sunrise:'朝霞',mint:'薄荷'},
+    states:{'Connecting':'连接中','Listening':'聆听中','User Speaking':'用户说话中','Thinking':'思考中','Assistant Speaking':'助手说话中','Processing':'处理中','Idle':'空闲','Muted':'已静音'},
+    layers:{
+      breath:['整体呼吸','扩散范围和不透明度同步呼吸。'],
+      flow:['水平流动','沿水平方向缓慢流动。'],
+      wave:['局部起伏','沿宽度方向错开相位的纵向起伏。'],
+      pulse:['节奏脉冲','模拟说话节奏的强度和扩散脉冲。'],
+      sweep:['加载扫光','一道宽高光水平扫过。'],
+      noise:['流体扰动','持续的不规则漂移和形变。']
+    }
+  }
+};
+
+/* ---------- Helpers ---------- */
+const clone=o=>JSON.parse(JSON.stringify(o)),$=id=>document.getElementById(id),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const r1=n=>Math.round(n*10)/10;
+function tr(key,...args){const s=I18N[lang][key]??I18N.en[key]??key;return typeof s==='function'?s(...args):s}
+const stateName=k=>I18N[lang].states[k]||k;
+const sizeText=o=>`${o.w} × ${o.h} px`;
+/* A layer entry is [name, hint, optional hint for an uploaded graphic]. */
+const layerHint=entry=>isGraphic()&&entry[2]||entry[1];
+function setSrc(img,url){if(img._url!==url){img._url=url;img.src=url}}
+
+/* ---------- App state ---------- */
+const KEY='voice-ui-motion-studio-v1',KEY_ASSETS=KEY+'-assets';
+let configs=clone(defaults),state='Connecting',lang='en',stage=clone(STAGE_DEFAULT),stageOpen=true;
+let assets={bg:null,gfx:null},gfxImg=null,rasters={};
+let playing=true,still=false,adjusting=false,saveStatus='statusLocal',toastTimer;
+
+const isGraphic=()=>!!assets.gfx;
+const bgSize=()=>assets.bg||SAMPLE;
+
+function cleanStage(s){
+  const d=STAGE_DEFAULT,num=(x,f)=>Number.isFinite(x)?x:f;
+  const w=clamp(num(s.box?.w,d.box.w),.02,1),h=clamp(num(s.box?.h,d.box.h),.02,1);
+  return{
+    box:{x:clamp(num(s.box?.x,d.box.x),0,1-w),y:clamp(num(s.box?.y,d.box.y),0,1-h),w,h},
+    clip:s.clip!==false,radius:clamp(num(s.radius,d.radius),0,50),
+    anchor:ANCHORS.includes(s.anchor)?s.anchor:d.anchor,
+    showLabel:s.showLabel!==false,
+    label:{x:clamp(num(s.label?.x,d.label.x),0,1),y:clamp(num(s.label?.y,d.label.y),0,1)}
+  };
+}
+const validAsset=a=>!!a&&typeof a.name==='string'&&typeof a.url==='string'&&a.url.startsWith('data:image/')&&a.w>0&&a.h>0;
+
+function restore(){
+  let saved=null,stored=null;
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  if(!saved)return;
+  for(const k of Object.keys(defaults)){
+    if(saved.configs?.[k])configs[k]={...defaults[k],...saved.configs[k]};
+    if(!palettes[configs[k].palette])configs[k].palette=defaults[k].palette;
+  }
+  if(defaults[saved.state])state=saved.state;
+  if(I18N[saved.lang])lang=saved.lang;
+  if(typeof saved.stageOpen==='boolean')stageOpen=saved.stageOpen;
+  try{stored=JSON.parse(localStorage.getItem(KEY_ASSETS)||'null')}catch(e){}
+  for(const kind of ['bg','gfx'])if(validAsset(stored?.[kind]))assets[kind]=stored[kind];
+  /* A saved placement only makes sense with the uploads it was made for. */
+  const had=saved.custom||{};
+  if(saved.stage&&!!had.bg===!!assets.bg&&!!had.gfx===!!assets.gfx)stage=cleanStage(saved.stage);
+}
+function save(){
+  try{
+    localStorage.setItem(KEY,JSON.stringify({configs,state,lang,stage,stageOpen,custom:{bg:!!assets.bg,gfx:!!assets.gfx}}));
+    saveStatus='statusSaved';
+  }catch(e){saveStatus='statusSession'}
+  $('saved').textContent=tr(saveStatus);
+}
+function storeAssets(){
+  try{
+    if(assets.bg||assets.gfx)localStorage.setItem(KEY_ASSETS,JSON.stringify(assets));
+    else localStorage.removeItem(KEY_ASSETS);
+    return true;
+  }catch(e){
+    try{localStorage.removeItem(KEY_ASSETS)}catch(_){}
+    return false;
+  }
+}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.display='none',2600)}
+
+/* ---------- Rendering the interface ---------- */
+function applyTexts(){
+  document.documentElement.lang=lang==='zh'?'zh-Hans':'en';
+  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=tr(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>el.placeholder=tr(el.dataset.i18nPh));
+  document.querySelectorAll('[data-i18n-aria]').forEach(el=>el.setAttribute('aria-label',tr(el.dataset.i18nAria)));
+  document.querySelectorAll('[data-i18n-alt]').forEach(el=>el.alt=tr(el.dataset.i18nAlt));
+  for(const l of Object.keys(I18N)){$('lang-'+l).classList.toggle('active',l===lang);$('lang-'+l).setAttribute('aria-pressed',l===lang)}
+  $('saved').textContent=tr(saveStatus);
+  $('pause').textContent=tr(playing?'pause':'play');
+  $('compare').textContent=tr(still?'showMotion':'compare');
+  $('viewMode').textContent=tr(still?'staticBase':'procedural');
+  $('adjust').textContent=tr(adjusting?'adjustDone':'adjust');
+}
+function renderStates(){
+  $('states').replaceChildren();
+  Object.keys(configs).forEach(k=>{
+    const b=document.createElement('button');
+    b.type='button';b.textContent=stateName(k);b.className=k===state?'active':'';b.setAttribute('aria-pressed',k===state);
+    b.onclick=()=>{state=k;renderStates();sync();save()};
+    $('states').append(b);
+  });
+}
+function control(parent,key,name,min,max,step,hint){
+  const layer=hint!==undefined;
+  const wrap=document.createElement('div');wrap.className='control'+(layer?' layer':'');
+  const row=document.createElement('div');row.className='row';
+  const label=document.createElement('label');label.htmlFor='r-'+key;
+  if(layer){
+    const cb=document.createElement('input');cb.type='checkbox';cb.id='c-'+key;cb.setAttribute('aria-label',tr('enable',name));
+    cb.onchange=()=>update(key,cb.checked?40:0);label.append(cb);
+  }
+  const span=document.createElement('span');span.textContent=name;label.append(span);
+  const out=document.createElement('output');out.id='o-'+key;row.append(label,out);
+  const range=document.createElement('input');range.type='range';range.min=min;range.max=max;range.step=step;range.id='r-'+key;
+  range.setAttribute('aria-label',name);range.oninput=()=>update(key,Number(range.value));
+  wrap.append(row,range);
+  if(layer){const h=document.createElement('div');h.className='hint';h.textContent=hint;wrap.append(h)}
+  parent.append(wrap);
+}
+const activeBase=()=>baseControls[isGraphic()?'graphic':'glow'];
+function buildControls(){
+  $('palettes').replaceChildren();$('baseControls').replaceChildren();$('layers').replaceChildren();
+  Object.entries(palettes).forEach(([k,p])=>{
+    const b=document.createElement('button');b.type='button';b.id='p-'+k;b.className='palette';
+    const s=document.createElement('span');s.className='swatch';s.style.background=`linear-gradient(90deg,${p.hex.join(',')})`;
+    b.append(s,document.createTextNode(tr('palettes')[k]));b.onclick=()=>update('palette',k);$('palettes').append(b);
+  });
+  activeBase().forEach(([key,name,min,max,step])=>control($('baseControls'),key,tr(name),min,max,step));
+  layers.forEach(key=>{const entry=tr('layers')[key];control($('layers'),key,entry[0],0,100,5,layerHint(entry))});
+}
+function setLabel(text){$('inputbarLabel').textContent=text||'•••••';$('inputbarLabel').classList.toggle('dots',!text)}
+function sync(){
+  const c=configs[state],name=stateName(state);
+  $('editorTitle').textContent=name;$('currentState').textContent=name;
+  $('displayText').value=c.label;setLabel(c.label);
+  setSrc($('shell'),assets.bg?assets.bg.url:(['Connecting','Muted'].includes(state)?SAMPLE.base:SAMPLE.active));
+  Object.keys(palettes).forEach(k=>{$('p-'+k).classList.toggle('active',k===c.palette);$('p-'+k).setAttribute('aria-pressed',k===c.palette)});
+  [...activeBase().map(x=>x[0]),...layers].forEach(k=>{
+    $('r-'+k).value=c[k];
+    $('o-'+k).textContent=k==='speed'?c[k].toFixed(2)+'×':c[k]+'%';
+    if($('c-'+k))$('c-'+k).checked=c[k]>0;
+  });
+  $('vector').textContent='['+layers.map(k=>(c[k]/100).toFixed(2)).join(', ')+']';
+}
+function update(k,val){configs[state][k]=val;sync();save()}
+
+function applyStage(){
+  const s=bgSize(),b=stage.box,pct=n=>n*100+'%';
+  $('inputbarBox').style.setProperty('--ar',s.w/s.h);
+  /* Clipped: the canvas is the layer box. Unclipped: the canvas covers the whole background and draws the box inside it. */
+  const clip=$('layerClip'),area=stage.clip?b:{x:0,y:0,w:1,h:1};
+  Object.assign(clip.style,{left:pct(area.x),top:pct(area.y),width:pct(area.w),height:pct(area.h)});
+  const boxW=b.w*100,boxH=b.h*100*s.h/s.w; /* in cqw */
+  clip.style.borderRadius=stage.clip?stage.radius/100*Math.min(boxW,boxH)+'cqw':'0';
+  Object.assign($('regionBox').style,{left:pct(b.x),top:pct(b.y),width:pct(b.w),height:pct(b.h)});
+  Object.assign($('inputbarLabel').style,{left:pct(stage.label.x),top:pct(stage.label.y)});
+  $('inputbarLabel').classList.toggle('hidden',!stage.showLabel);
+}
+function renderStage(){
+  const graphic=isGraphic();
+  $('bgName').textContent=(assets.bg?assets.bg.name:tr('bgSample'))+' · '+sizeText(bgSize());
+  $('gfxName').textContent=graphic?assets.gfx.name+' · '+sizeText(assets.gfx):tr('gfxBuiltin');
+  $('bgName').title=$('bgName').textContent;$('gfxName').title=$('gfxName').textContent;
+  setSrc($('bgThumb'),assets.bg?assets.bg.url:SAMPLE.base);
+  setSrc($('gfxThumb'),graphic?assets.gfx.url:SAMPLE.ref);
+  setSrc($('ref'),graphic?assets.gfx.url:SAMPLE.ref);
+  $('ref').classList.toggle('contain',graphic);
+  $('refCaption').textContent=tr(graphic?'refUpload':'refSample');
+  $('bgReset').disabled=!assets.bg;$('gfxReset').disabled=!graphic;
+  $('baseTitle').textContent=tr(graphic?'baseLayer':'baseGlow');
+  $('palettes').classList.toggle('hidden',graphic);
+  $('anchorCtl').classList.toggle('hidden',!graphic);
+  $('clip').checked=stage.clip;$('showLabel').checked=stage.showLabel;$('anchor').value=stage.anchor;
+  $('radius').value=stage.radius;$('radius').disabled=!stage.clip;$('radiusOut').textContent=stage.radius+'%';
+  $('adjust').textContent=tr(adjusting?'adjustDone':'adjust');$('adjust').classList.toggle('active',adjusting);
+  $('adjust').setAttribute('aria-pressed',adjusting);
+  $('regionBox').classList.toggle('hidden',!adjusting);$('inputbarBox').classList.toggle('adjusting',adjusting);
+  $('stageNote').textContent=adjusting?tr('adjustHint'):tr(assets.bg?'noteUpload':'noteSample')+' · '+tr(graphic?'noteGraphic':'noteGlow');
+  $('stageNote2').classList.toggle('hidden',adjusting);
+  applyStage();
+}
+function renderAll(){applyTexts();buildControls();renderStates();sync();renderStage()}
+
+/* ---------- Uploads ---------- */
+const loadImage=url=>new Promise((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>fail(new Error('image'));i.src=url});
+const readDataUrl=file=>new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>fail(r.error);r.readAsDataURL(file)});
+/* An SVG needs explicit pixel dimensions before a browser will scale and draw it reliably as an image. */
+function normalizeSvg(text){
+  const doc=new DOMParser().parseFromString(text,'image/svg+xml'),root=doc.documentElement;
+  if(!root||root.nodeName.toLowerCase()!=='svg'||doc.querySelector('parsererror'))throw new Error('svg');
+  const px=a=>{const val=(root.getAttribute(a)||'').trim();return val&&!val.endsWith('%')?parseFloat(val):NaN};
+  const vb=(root.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number);
+  let w=px('width'),h=px('height');
+  if(vb.length===4&&vb[2]>0&&vb[3]>0){
+    if(!(w>0)&&!(h>0)){w=vb[2];h=vb[3]}
+    else if(!(w>0))w=h*vb[2]/vb[3];
+    else if(!(h>0))h=w*vb[3]/vb[2];
+  }else{
+    if(!(w>0))w=300;
+    if(!(h>0))h=150;
+    root.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  }
+  const k=Math.max(1,1024/Math.max(w,h));
+  root.setAttribute('width',w*k);root.setAttribute('height',h*k);
+  return{url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(root)),w:Math.round(w),h:Math.round(h)};
+}
+async function readAsset(file){
+  if(file.type==='image/svg+xml'||/\.svg$/i.test(file.name)){
+    const svg=normalizeSvg(await file.text()),img=await loadImage(svg.url);
+    return[{name:file.name,...svg},img];
+  }
+  const url=await readDataUrl(file),img=await loadImage(url);
+  if(!img.naturalWidth||!img.naturalHeight)throw new Error('image');
+  return[{name:file.name,url,w:img.naturalWidth,h:img.naturalHeight},img];
+}
+/* Start at the graphic's own pixel size, as if it was exported from the same design as the background.
+   Shrink it to fit inside the background, enlarge it if it would be too small to grab, and sit it on the old box's bottom edge. */
+function fitBoxToGraphic(){
+  const s=bgSize(),b=stage.box,g=assets.gfx,fit=Math.min(s.w/g.w,s.h/g.h),k=clamp(1,.06*fit,fit);
+  const w=g.w*k,h=g.h*k,cx=(b.x+b.w/2)*s.w,bottom=(b.y+b.h)*s.h;
+  stage.box={x:clamp(cx-w/2,0,s.w-w)/s.w,y:clamp(bottom-h,0,s.h-h)/s.h,w:w/s.w,h:h/s.h};
+}
+async function setAsset(kind,file){
+  if(file.size>MAX_BYTES){toast(tr('toastTooBig'));return}
+  let asset,img;
+  try{[asset,img]=await readAsset(file)}catch(e){toast(tr('toastBadFile'));return}
+  assets[kind]=asset;
+  if(kind==='gfx'){gfxImg=img;rasters={};fitBoxToGraphic()}
+  adjusting=true;
+  renderAll();save();
+  toast(tr(storeAssets()?(kind==='bg'?'toastBg':'toastGfx'):'toastNoStore'));
+}
+function clearAsset(kind){
+  assets[kind]=null;
+  if(kind==='gfx'){gfxImg=null;rasters={}}
+  renderAll();save();storeAssets();
+}
+function wireAsset(kind){
+  const row=$(kind+'Row'),input=$(kind+'File');
+  $(kind+'Upload').onclick=()=>input.click();
+  input.onchange=()=>{if(input.files[0])setAsset(kind,input.files[0]);input.value=''};
+  $(kind+'Reset').onclick=()=>clearAsset(kind);
+  row.ondragover=e=>{e.preventDefault();row.classList.add('drop')};
+  row.ondragleave=()=>row.classList.remove('drop');
+  row.ondrop=e=>{e.preventDefault();row.classList.remove('drop');const f=e.dataTransfer.files[0];if(f)setAsset(kind,f)};
+}
+
+/* ---------- Placement by dragging ---------- */
+const MIN_BOX=.02;
+function resizeBox(start,dir,dx,dy,keep,inputbarAR){
+  if(dir==='move')return{...start,x:clamp(start.x+dx,0,1-start.w),y:clamp(start.y+dy,0,1-start.h)};
+  let l=start.x,t=start.y,r=start.x+start.w,b=start.y+start.h;
+  if(dir.includes('w'))l=clamp(l+dx,0,r-MIN_BOX);
+  if(dir.includes('e'))r=clamp(r+dx,l+MIN_BOX,1);
+  if(dir.includes('n'))t=clamp(t+dy,0,b-MIN_BOX);
+  if(dir.includes('s'))b=clamp(b+dy,t+MIN_BOX,1);
+  if(keep&&dir.length===2){
+    const ar=start.w*inputbarAR/start.h; /* on-screen proportions of the box */
+    let w=r-l,h=w*inputbarAR/ar;
+    const room=dir.includes('n')?b:1-t;
+    if(h>room){h=room;w=h*ar/inputbarAR;if(dir.includes('w'))l=r-w;else r=l+w}
+    if(dir.includes('n'))t=b-h;else b=t+h;
+  }
+  return{x:l,y:t,w:r-l,h:b-t};
+}
+function drag(el,e,onMove){
+  const rect=$('inputbarBox').getBoundingClientRect(),x0=e.clientX,y0=e.clientY;
+  el.setPointerCapture(e.pointerId);
+  const move=ev=>{onMove((ev.clientX-x0)/rect.width,(ev.clientY-y0)/rect.height,ev.shiftKey,rect.width/rect.height);applyStage()};
+  const end=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);save()};
+  el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+$('regionBox').addEventListener('pointerdown',e=>{
+  if(e.button)return;
+  const start={...stage.box},dir=e.target.dataset.dir||'move';
+  drag(e.currentTarget,e,(dx,dy,keep,ar)=>{stage.box=resizeBox(start,dir,dx,dy,keep,ar)});
+});
+$('regionBox').addEventListener('keydown',e=>{
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(!d)return;
+  e.preventDefault();
+  const s=bgSize(),step=e.shiftKey?10:1,b=stage.box; /* in background pixels */
+  b.x=clamp(b.x+d[0]*step/s.w,0,1-b.w);b.y=clamp(b.y+d[1]*step/s.h,0,1-b.h);
+  applyStage();save();
+});
+$('inputbarLabel').addEventListener('pointerdown',e=>{
+  if(!adjusting||e.button)return;
+  const start={...stage.label};
+  drag(e.currentTarget,e,(dx,dy)=>{stage.label={x:clamp(start.x+dx,0,1),y:clamp(start.y+dy,0,1)}});
+});
+
+/* ---------- Motion ---------- */
+let v={},rgb=[],t=0,last=0,trace=[];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function prepare(c){
+  const w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  return[g,w,h,d];
+}
+/* i is the field index 0–6 for the glow, or 6 × horizontal position for an uploaded graphic. */
+function values(i){
+  if(still||reduced)return{x:0,h:1,o:1};
+  const B=v.breath/100,F=v.flow/100,W=v.wave/100,P=v.pulse/100,S=v.sweep/100,N=v.noise/100,u=i/6,q=2.2*t+.85*i;
+  const r=Math.pow(.5+.5*Math.sin(5.1*t+.8*Math.sin(1.7*t)),2)*(.55+.45*Math.sin(3.2*t+.4)),k=Math.exp(-Math.pow((u-((.4*t%1.5)-.25))/.22,2));
+  return{
+    x:.13*F*Math.sin(.75*q)+.065*N*(Math.sin(1.7*q)+.45*Math.sin(2.31*q+1)),
+    h:clamp(1+.35*B*Math.sin(1.8*t)+.45*W*Math.sin(q)+.55*P*(r-.3)+.22*N*(Math.sin(1.31*q)+.5*Math.cos(2.17*q)),.2,2.2),
+    o:clamp(1+.25*B*Math.sin(1.8*t)+.2*F*Math.cos(.75*q)+.65*P*(r-.3)+S*(1.5*k-.35)+.12*N*Math.sin(1.9*q),0,2)
+  };
+}
+/* Built-in glow: seven soft ellipses sitting on the bottom edge of rect r. */
+function drawGlow(g,r,cw,ch){
+  for(let i=0;i<7;i++){
+    const f=values(i),u=i/6,j=Math.min(1,Math.floor(u*2)),mix=u*2-j;
+    const color=rgb[j].map((a,k)=>Math.round(a*(1-mix)+rgb[j+1][k]*mix)).join(',');
+    const x=r.x+(.07+.86*u+f.x)*r.w,rx=r.w*.24,ry=Math.max(.1,r.h*v.height/100*1.4*f.h),a=clamp(v.opacity/100*.5*f.o,0,1);
+    g.save();g.translate(x,r.y+r.h);g.scale(rx,ry);
+    const gr=g.createRadialGradient(0,0,0,0,0,1);
+    [[0,1],[.25,.84],[.55,.36],[.8,.08],[1,0]].forEach(([p,m])=>gr.addColorStop(p,`rgba(${color},${a*m})`));
+    g.fillStyle=gr;g.fillRect(-1,-1,2,1);g.restore();
+  }
+  g.globalCompositeOperation='destination-in';
+  const m=g.createLinearGradient(r.x,0,r.x+r.w,0);
+  m.addColorStop(0,'transparent');m.addColorStop(.05,'black');m.addColorStop(.95,'black');m.addColorStop(1,'transparent');
+  g.fillStyle=m;g.fillRect(0,0,cw,ch);
+  g.globalCompositeOperation='source-over';
+}
+function raster(id,w,h){
+  if(!gfxImg||w<1||h<1)return null;
+  let c=rasters[id];
+  if(!c||c.width!==w||c.height!==h){
+    c=rasters[id]=document.createElement('canvas');c.width=w;c.height=h;
+    c.getContext('2d').drawImage(gfxImg,0,0,w,h);
+  }
+  return c;
+}
+/* Uploaded graphic: stretched to rect r, then warped in thin vertical strips aligned to device pixels. */
+function drawGraphic(g,r,d,id){
+  const src=raster(id,Math.round(r.w*d),Math.round(r.h*d));
+  if(!src)return;
+  const W=src.width,H=src.height,X=Math.round(r.x*d),Y=r.y*d,strip=Math.max(1,Math.round(W/480));
+  const base=v.gHeight/100,alpha=v.gOpacity/100;
+  g.save();g.setTransform(1,0,0,1,0,0);
+  for(let x=0;x<W;x+=strip){
+    const cw=Math.min(strip,W-x),f=values(6*(x+cw/2)/W),a=clamp(alpha*f.o,0,1);
+    if(a<.004)continue;
+    let s0=x-f.x*W,s1=s0+cw,d0=x,d1=x+cw;
+    if(s1<=0||s0>=W)continue;
+    if(s0<0){d0-=s0;s0=0}
+    if(s1>W){d1-=s1-W;s1=W}
+    const dh=H*base*f.h,dy=stage.anchor==='bottom'?H-dh:stage.anchor==='top'?0:(H-dh)/2;
+    g.globalAlpha=a;
+    g.drawImage(src,s0,0,s1-s0,H,X+d0,Y+dy,d1-d0,dh);
+  }
+  g.restore();
+}
+function inputbarRect(w,h){const b=stage.box;return stage.clip?{x:0,y:0,w,h}:{x:b.x*w,y:b.y*h,w:b.w*w,h:b.h*h}}
+function isolatedRect(w,h){
+  if(!isGraphic())return stage.clip?{x:0,y:0,w,h}:{x:0,y:h/2,w,h:h/2};
+  const s=bgSize(),ar=stage.box.w*s.w/(stage.box.h*s.h),maxW=stage.clip?w:w*.8;
+  let rh=stage.clip?h:h/2,rw=rh*ar;
+  if(rw>maxW){rw=maxW;rh=rw/ar}
+  const y=stage.clip||stage.anchor==='center'?(h-rh)/2:stage.anchor==='bottom'?h-rh:0;
+  return{x:(w-rw)/2,y,w:rw,h:rh};
+}
+function drawLayer(c,isolated){
+  const[g,w,h,d]=prepare(c);
+  if(!w||!h)return;
+  const r=isolated?isolatedRect(w,h):inputbarRect(w,h);
+  if(!isGraphic()){drawGlow(g,r,w,h);return}
+  g.save();
+  if(isolated&&stage.clip){
+    const rad=stage.radius/100*Math.min(r.w,r.h);
+    g.beginPath();
+    if(g.roundRect)g.roundRect(r.x,r.y,r.w,r.h,rad);else g.rect(r.x,r.y,r.w,r.h);
+    g.clip();
+  }
+  drawGraphic(g,r,d,c.id);
+  g.restore();
+}
+function frame(ms){
+  const dt=Math.min(.05,(ms-(last||ms))/1000);last=ms;
+  const target=configs[state],blend=1-Math.exp(-dt/.1);
+  for(const k of Object.keys(target))if(typeof target[k]==='number')v[k]+=(target[k]-v[k])*blend;
+  const pal=palettes[target.palette].rgb;
+  rgb.forEach((c,i)=>c.forEach((n,j)=>c[j]+=(pal[i][j]-n)*blend));
+  if(playing)t+=dt*v.speed;
+  drawLayer($('inputbar'),false);drawLayer($('glow'),true);
+  if(playing){const f=values(3);trace.push([f.h/2.2,f.o/2,(f.x+.2)/.4]);if(trace.length>200)trace.shift()}
+  const[g,w,h]=prepare($('signals'));
+  g.strokeStyle='#e3e6ea';g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();
+  ['#0d7a6f','#5b7bb8','#b0843c'].forEach((color,j)=>{
+    g.beginPath();
+    trace.forEach((p,i)=>{const x=w-(trace.length-1-i)*w/199,y=4+(1-clamp(p[j],0,1))*(h-8);i===0?g.moveTo(x,y):g.lineTo(x,y)});
+    g.strokeStyle=color;g.lineWidth=1.5;g.stroke();
+  });
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Export (always in English) ---------- */
+const EN=I18N.en;
+function isDefaultStage(){
+  const d=STAGE_DEFAULT;
+  return!assets.bg&&!isGraphic()&&stage.clip&&stage.showLabel&&stage.radius===d.radius
+    &&JSON.stringify(stage.box)===JSON.stringify(d.box)&&JSON.stringify(stage.label)===JSON.stringify(d.label);
+}
+function stageInfo(){
+  const s=bgSize(),b=stage.box,graphic=isGraphic(),px={x:b.x*s.w,y:b.y*s.h,w:b.w*s.w,h:b.h*s.h};
+  return{
+    background:{name:assets.bg?assets.bg.name:SAMPLE.name,width:s.w,height:s.h},
+    layer:{
+      source:graphic?'uploaded graphic':'procedural glow',
+      ...(graphic?{name:assets.gfx.name,width:assets.gfx.w,height:assets.gfx.h,anchor:stage.anchor}:{}),
+      box:{x:r1(px.x),y:r1(px.y),width:r1(px.w),height:r1(px.h)},
+      boxPercent:{x:r1(b.x*100),y:r1(b.y*100),width:r1(b.w*100),height:r1(b.h*100)},
+      clip:stage.clip,cornerRadius:stage.clip?r1(stage.radius/100*Math.min(px.w,px.h)):0
+    },
+    statusText:stage.showLabel?{x:r1(stage.label.x*100),y:r1(stage.label.y*100)}:null
+  };
+}
+function stageText(){
+  const i=stageInfo(),l=i.layer,p=l.boxPercent;
+  return['STAGE',
+    `Background: ${i.background.name} (${i.background.width} × ${i.background.height} px), static.`,
+    'Motion layer: '+(isGraphic()?`"${l.name}" (${l.width} × ${l.height} px source), stretched to fill the layer box.`:'built-in procedural glow.'),
+    `Layer box in background px: left ${l.box.x}, top ${l.box.y}, width ${l.box.width}, height ${l.box.height} (${p.x}%, ${p.y}%, ${p.width}%, ${p.height}% of the background).`,
+    l.clip?`Clipped to the layer box with a ${l.cornerRadius} px corner radius.`:'Not clipped; the layer may extend beyond its box.',
+    ...(isGraphic()?[`Vertical anchor: ${l.anchor}.`]:[]),
+    i.statusText?`Status text centered at ${i.statusText.x}% / ${i.statusText.y}% of the background.`:'Status text hidden.'
+  ].join('\n');
+}
+function implementation(){
+  const TIME='t = continuous elapsed time multiplied by speed (integrate dt × speed)';
+  const SHARED='Let r = (0.5+0.5sin(5.1t+0.8sin(1.7t)))^2 × (0.55+0.45sin(3.2t+0.4)) and k = exp(-((u-((0.4t mod 1.5)-0.25))/0.22)^2).';
+  const X='0.13F sin(0.75q) + 0.065N[sin(1.7q)+0.45sin(2.31q+1)]';
+  const M='clamp(1+0.35B sin(1.8t)+0.45W sin(q)+0.55P(r-0.3)+0.22N[sin(1.31q)+0.5cos(2.17q)],0.2,2.2)';
+  const O='clamp(1+0.25B sin(1.8t)+0.2F cos(0.75q)+0.65P(r-0.3)+S(1.5k-0.35)+0.12N sin(1.9q),0,2)';
+  const TAIL='Keep continuous phase. No microphone, Web Audio or FFT. Use requestAnimationFrame or equivalent shader.';
+  if(!isGraphic()){
+    const sample=isDefaultStage(),box=sample?'input':'layer box';
+    const intro=sample
+      ?'Animate only the bottom-anchored glow layer inside the existing input bar. Preserve original dimensions, border, exterior shadow, text and controls.'
+      :'Animate only the bottom-anchored glow layer inside the layer box described under STAGE. Keep the background image static.';
+    return`IMPLEMENTATION CONTRACT\n${intro} Seven overlapping soft elliptical radial gradients are horizontally distributed from 7% to 93% of ${box} width; centers remain at bottom.${stage.clip?'':' Draw only the half of each ellipse above the bottom edge.'} Base horizontal radius = 24% of ${box} width. Base vertical radius = 1.4 × spread × ${box} height. Interpolate colors across three palette stops. Fade the leftmost and rightmost 5% of glow.\n\nPROCEDURAL MOTION FUNCTIONS\nAll layers are additive. Let B,F,W,P,S,N be normalized weights (0–1). ${TIME}, i = field index (0–6), u = i/6, q = 2.2t + 0.85i. ${SHARED}\nHorizontal offset (fraction of width) = ${X}.\nVertical radius multiplier = ${M}.\nOpacity multiplier = ${O}.\nEach gradient field alpha = base opacity × 0.5 × opacity multiplier, clamped to [0,1]. Radial alpha falloff stops: 0:100%, 0.25:84%, 0.55:36%, 0.8:8%, 1:0%. Composite source-over; apply horizontal fade mask. Blend numeric parameters and colors with a 100ms exponential time constant (~300ms to settle at 95%). ${TAIL} Respect prefers-reduced-motion with static base gradient.`;
+  }
+  const fixed={bottom:'its bottom edge',center:'its vertical center',top:'its top edge'}[stage.anchor];
+  return`IMPLEMENTATION CONTRACT\nAnimate only the motion graphic inside its layer box (see STAGE). Keep the background image static. Stretch the graphic to fill the layer box, then deform it column by column. For each horizontal position u across the layer box (0 = left edge, 1 = right edge):\n- Sampling: the column at u shows the graphic's column at u − X(u). Columns that sample outside 0–1 are transparent.\n- Vertical scale: scale the column by base vertical scale × M(u), keeping ${fixed} fixed.\n- Opacity: column alpha = clamp(base opacity × O(u), 0, 1).\nImplement as a shader, a displacement mesh, or vertical strips no wider than 3 device px. ${stage.clip?'Clip the result to the layer box.':'Do not clip the result to the layer box.'}\n\nPROCEDURAL MOTION FUNCTIONS\nAll layers are additive. Let B,F,W,P,S,N be normalized weights (0–1). ${TIME}, i = 6u, q = 2.2t + 0.85i. ${SHARED}\nX(u), horizontal offset as a fraction of layer box width = ${X}.\nM(u), vertical scale multiplier = ${M}.\nO(u), opacity multiplier = ${O}.\nBlend numeric parameters with a 100ms exponential time constant (~300ms to settle at 95%) when the state changes. ${TAIL} Respect prefers-reduced-motion by showing the graphic static at its base scale and opacity.`;
+}
+function describe(k,c){
+  const weights=`Motion weights (0–1):\n${layers.map(l=>'- '+EN.layers[l][0]+': '+c[l]/100+' — '+layerHint(EN.layers[l])).join('\n')}`;
+  const label=stage.showLabel?`Status label: ${c.label||'(five static dots)'}\n`:'';
+  if(isGraphic())return`${k.toUpperCase()}\n${label}Base vertical scale: ${c.gHeight}% of layer box height. Base opacity: ${c.gOpacity/100}. Speed: ${c.speed}x.\n${weights}`;
+  return`${k.toUpperCase()}\n${label}Palette: ${palettes[c.palette].hex.join(', ')}\nBase vertical spread: ${c.height}% of ${isDefaultStage()?'input':'layer box'} height. Base opacity: ${c.opacity/100}. Speed: ${c.speed}x.\n${weights}`;
+}
+function spec(all=true){
+  const title='MOTION LAYER'+' — '+(all?'COMPLETE MOTION SYSTEM':'MOTION SPECIFICATION');
+  const states=all?Object.entries(configs).map(([k,c])=>describe(k,c)).join('\n\n'):describe(state,configs[state]);
+  return title+'\n\n'+(isDefaultStage()?'':stageText()+'\n\n')+states+'\n\n'+implementation();
+}
+function exportStates(){
+  const graphic=isGraphic();
+  return Object.fromEntries(Object.entries(configs).map(([k,c])=>[k,{
+    label:c.label,
+    ...(graphic?{verticalScale:c.gHeight,opacity:c.gOpacity}:{palette:c.palette,height:c.height,opacity:c.opacity}),
+    speed:c.speed,...Object.fromEntries(layers.map(l=>[l,c[l]]))
+  }]));
+}
+function exportJson(){
+  return JSON.stringify({
+    version:'1.1',
+    target:assets.bg||isGraphic()?'Custom stage motion layer':'Input bar bottom glow',
+    driver:'procedural-time',
+    stage:stageInfo(),
+    ...(isGraphic()?{}:{palettes:Object.fromEntries(Object.entries(palettes).map(([k,p])=>[k,p.hex]))}),
+    states:exportStates(),
+    implementation:implementation()
+  },null,2);
+}
+function showSpec(s){$('exportText').value=s;if(!$('dialog').open)$('dialog').showModal()}
+async function copy(s){
+  try{await navigator.clipboard.writeText(s);toast(tr('toastCopied'))}
+  catch(e){
+    showSpec(s);$('exportText').select();
+    try{toast(tr(document.execCommand('copy')?'toastCopied':'toastManual'))}catch(e){toast(tr('toastManual'))}
+  }
+}
+function download(name,s,type){
+  const u=URL.createObjectURL(new Blob([s],{type})),a=document.createElement('a');
+  a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+
+/* ---------- Wiring ---------- */
+for(const l of Object.keys(I18N))$('lang-'+l).onclick=()=>{lang=l;renderAll();save()};
+$('displayText').oninput=e=>{configs[state].label=e.target.value;setLabel(e.target.value);save()};
+$('resetState').onclick=()=>{configs[state]=clone(defaults[state]);sync();save();toast(tr('toastReset'))};
+$('resetAll').onclick=()=>{if(confirm(tr('confirmReset'))){configs=clone(defaults);renderStates();sync();save()}};
+$('pause').onclick=()=>{playing=!playing;applyTexts()};
+$('compare').onclick=()=>{still=!still;$('compare').classList.toggle('active',still);$('compare').setAttribute('aria-pressed',still);applyTexts()};
+$('adjust').onclick=()=>{adjusting=!adjusting;renderStage()};
+$('clip').onchange=e=>{stage.clip=e.target.checked;renderStage();save()};
+$('showLabel').onchange=e=>{stage.showLabel=e.target.checked;renderStage();save()};
+$('radius').oninput=e=>{stage.radius=Number(e.target.value);renderStage();save()};
+$('anchor').onchange=e=>{stage.anchor=e.target.value;renderStage();save()};
+$('resetStage').onclick=()=>{stage=clone(STAGE_DEFAULT);if(isGraphic())fitBoxToGraphic();renderStage();save();toast(tr('toastStage'))};
+$('stagePanel').ontoggle=e=>{if(e.target.open!==stageOpen){stageOpen=e.target.open;save()}};
+wireAsset('bg');wireAsset('gfx');
+/* Stop the browser from navigating away when a file is dropped outside the two rows. */
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>e.preventDefault());
+$('copyState').onclick=()=>copy(spec(false));
+$('copyAll').onclick=()=>copy(spec());
+$('topExport').onclick=()=>showSpec(spec());
+$('viewSpec').onclick=()=>showSpec(spec());
+$('downloadJson').onclick=()=>download('motion-system.json',exportJson(),'application/json');
+$('closeDialog').onclick=()=>$('dialog').close();
+$('copyDialog').onclick=()=>copy($('exportText').value);
+$('downloadText').onclick=()=>download('motion-specification.txt',$('exportText').value,'text/plain');
+
+/* ---------- Start ---------- */
+restore();
+v={...configs[state]};rgb=palettes[v.palette].rgb.map(c=>[...c]);
+$('stagePanel').open=stageOpen;
+if(assets.gfx)loadImage(assets.gfx.url).then(img=>{gfxImg=img}).catch(()=>clearAsset('gfx'));
+renderAll();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
