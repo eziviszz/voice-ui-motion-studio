@@ -18,14 +18,14 @@ It is one HTML file. There is nothing to install and no account. Your images and
 - Export a written motion specification with the formulas, for one state or all of them, or download it as JSON.
 - Switch the interface between English and Chinese.
 
-![The studio with the built-in sample: states on top, live preview on the left, controls on the right](docs/overview.png)
+![The studio with the built-in sample: the state bar and the live preview on the left, controls on the right](docs/overview.png)
 
 ## How to use it
 
 1. Open the link above, or download `index.html` and open it in a browser. It also works offline.
-2. Pick a state in the state library and move the sliders on the right. The preview updates as you go.
+2. Pick a state in the bar above the preview and move the sliders on the right. The preview updates as you go.
 3. To try it on your own design, open Stage setup and upload a background image and a motion graphic. You can also drop a file onto either row.
-4. Click Adjust placement and drag the layer where it belongs. The handles resize it, Shift keeps the proportions, and the arrow keys move it one pixel at a time.
+4. Click the Adjust placement icon at the end of that bar and drag the layer where it belongs. The handles resize it, Shift keeps the proportions, and the arrow keys move it one pixel at a time.
 5. Click Export all states, or Copy this state for just one, and hand the text or the JSON to the person who builds the real thing.
 
 ![Placing an uploaded graphic on an uploaded background](docs/custom-stage.png)

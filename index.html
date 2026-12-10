@@ -45,17 +45,20 @@ header .actions{display:flex;align-items:center;gap:8px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .footnote{font-size:12px;color:var(--sub)}
 
-.states{flex:none;display:flex;padding:0 10px;overflow-x:auto;scrollbar-width:none;background:var(--panel);border-bottom:1px solid var(--line)}
+.preview{position:relative;flex:1;min-height:250px;display:flex;flex-direction:column;gap:8px;padding:12px 20px}
+.current{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.preview-head{align-self:center;display:flex;max-width:100%;padding:3px;background:var(--panel);border:1px solid var(--edge);border-radius:9px;box-shadow:0 1px 2px rgba(23,24,26,.06),0 6px 16px rgba(23,24,26,.07)}
+.preview-head button{flex:none;height:28px;border:0;background:none}
+.states{position:relative;display:flex;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .states::-webkit-scrollbar{display:none}
-.states button{flex:none;height:40px;padding:0 10px;border:0;border-radius:0;background:none;color:var(--sub)}
-.states button:hover{background:none;color:var(--ink)}
-.states button.active{background:none;color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
-.states button:focus-visible{outline-offset:-3px}
-
-.preview{flex:1;min-height:250px;display:flex;flex-direction:column;gap:8px;padding:16px 20px 12px}
-.preview-head{display:flex;justify-content:flex-end;align-items:center;gap:12px}
-.preview-head .current{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.head-actions{display:flex;gap:6px}
+.states button{padding:0 10px;color:var(--sub)}
+.states button:hover{color:var(--ink)}
+.head-actions{flex:none;display:flex;gap:2px;margin-left:3px;padding-left:3px;border-left:1px solid var(--line)}
+.head-actions button{width:28px;padding:0;display:grid;place-items:center}
+.head-actions svg{width:18px;height:18px}
+.preview-head button:hover{background:var(--hover)}
+.preview-head button.active{background:var(--tint);color:var(--accent-deep)}
+.preview-head button:focus-visible{outline-offset:-2px}
 .inputbar-stage{flex:1;min-height:145px;display:flex;align-items:center;justify-content:center}
 .inputbar{position:relative;width:min(100%,804px,calc(52vh * var(--ar,6.931)));aspect-ratio:var(--ar,6.931);container-type:inline-size}
 .shell{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
@@ -137,9 +140,9 @@ details.group>summary h2{display:inline;margin:0}
 .dialog textarea{width:100%;height:55vh;margin:12px 0;padding:12px;border:1px solid var(--edge);border-radius:var(--r);resize:vertical;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .hidden{display:none!important}
 
-@media(min-width:1500px){.workspace{grid-template-columns:minmax(0,1fr) 420px}.states{padding:0 18px}.preview{padding:20px 28px 14px}.subpanel{padding-left:28px;padding-right:28px}header{padding-left:28px}}
+@media(min-width:1500px){.workspace{grid-template-columns:minmax(0,1fr) 420px}.preview{padding:16px 28px 14px}.subpanel{padding-left:28px;padding-right:28px}header{padding-left:28px}}
 @media(max-height:760px) and (min-width:850px){.preview{min-height:200px}.glowview{height:80px}.subpanel{padding-top:10px;padding-bottom:10px}.inputbar-stage{min-height:105px}}
-@media(max-width:849px){header{height:auto;min-height:52px;padding:8px 14px;flex-wrap:wrap}header small{display:none}.headerexport{display:none}.workspace{display:flex;flex-direction:column;height:auto;overflow:visible}.left{position:sticky;top:0;z-index:2;overflow:visible;border-bottom:1px solid var(--line)}.states{padding:0 4px}.states button{height:36px;padding:0 9px;font-size:12px}.preview{min-height:140px;padding:10px 14px}.preview .footnote{display:none}.inputbar-stage{min-height:85px}.inputbar{width:min(100%,804px,calc(26vh * var(--ar,6.931)))}.left .subpanel{display:none}.right{border-left:0;padding:0 14px;overflow:visible}.export{grid-template-columns:1fr}.export button.primary{background:var(--accent);border-color:var(--accent);color:#fff}}
+@media(max-width:849px){header{height:auto;min-height:52px;padding:8px 14px;flex-wrap:wrap}header small{display:none}.headerexport{display:none}.workspace{display:flex;flex-direction:column;height:auto;overflow:visible}.left{position:sticky;top:0;z-index:2;overflow:visible;border-bottom:1px solid var(--line)}.states button{padding:0 9px;font-size:12px}.preview{min-height:140px;padding:8px 10px}.preview .footnote{display:none}.inputbar-stage{min-height:85px}.inputbar{width:min(100%,804px,calc(26vh * var(--ar,6.931)))}.left .subpanel{display:none}.right{border-left:0;padding:0 14px;overflow:visible}.export{grid-template-columns:1fr}.export button.primary{background:var(--accent);border-color:var(--accent);color:#fff}}
 </style>
 </head>
 <body>
@@ -161,14 +164,14 @@ details.group>summary h2{display:inline;margin:0}
 
 <main class="workspace">
   <section class="left">
-    <div class="states" id="states" role="group" data-i18n-aria="stateLibrary"></div>
 
     <section class="preview">
+      <h2 class="current" id="currentState"></h2>
       <div class="preview-head">
-        <h2 class="current" id="currentState"></h2>
+        <div class="states" id="states" role="group" data-i18n-aria="stateLibrary"></div>
         <div class="head-actions">
-          <button type="button" class="toggle" id="adjust"></button>
-          <button type="button" class="toggle" id="compare"></button>
+          <button type="button" id="adjust"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5.5 4h7M14 5.5v7M12.5 14h-7M4 12.5v-7"/><rect x="2.5" y="2.5" width="3" height="3" rx=".5"/><rect x="12.5" y="2.5" width="3" height="3" rx=".5"/><rect x="12.5" y="12.5" width="3" height="3" rx=".5"/><rect x="2.5" y="12.5" width="3" height="3" rx=".5"/></svg></button>
+          <button type="button" id="compare"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="13" height="10" rx="1.5"/><path d="M9 2v14"/><path d="M3.25 5.5a.75.75 0 0 1 .75-.75h5v8.5H4a.75.75 0 0 1-.75-.75z" fill="currentColor" stroke="none"/></svg></button>
         </div>
       </div>
       <div class="inputbar-stage">
@@ -457,6 +460,7 @@ const sizeText=o=>`${o.w} × ${o.h} px`;
 /* A layer entry is [name, hint, optional hint for an uploaded graphic]. */
 const layerHint=entry=>isGraphic()&&entry[2]||entry[1];
 function setSrc(img,url){if(img._url!==url){img._url=url;img.src=url}}
+function tip(id,text){$(id).title=text;$(id).setAttribute('aria-label',text)}
 
 /* ---------- App state ---------- */
 const KEY='voice-ui-motion-studio-v1',KEY_ASSETS=KEY+'-assets';
@@ -526,9 +530,9 @@ function applyTexts(){
   for(const l of Object.keys(I18N)){$('lang-'+l).classList.toggle('active',l===lang);$('lang-'+l).setAttribute('aria-pressed',l===lang)}
   $('saved').textContent=tr(saveStatus);
   $('pause').textContent=tr(playing?'pause':'play');
-  $('compare').textContent=tr(still?'showMotion':'compare');
+  tip('compare',tr(still?'showMotion':'compare'));
   $('viewMode').textContent=tr(still?'staticBase':'procedural');
-  $('adjust').textContent=tr(adjusting?'adjustDone':'adjust');
+  tip('adjust',tr(adjusting?'adjustDone':'adjust'));
 }
 function renderStates(){
   $('states').replaceChildren();
@@ -538,6 +542,8 @@ function renderStates(){
     b.onclick=()=>{state=k;renderStates();sync();save()};
     $('states').append(b);
   });
+  const on=$('states').querySelector('.active');
+  if(on)$('states').scrollLeft=on.offsetLeft-($('states').clientWidth-on.offsetWidth)/2;
 }
 function control(parent,key,name,min,max,step,hint){
   const layer=hint!==undefined;
@@ -611,7 +617,7 @@ function renderStage(){
   $('anchorCtl').classList.toggle('hidden',!graphic);
   $('clip').checked=stage.clip;$('showLabel').checked=stage.showLabel;$('anchor').value=stage.anchor;
   $('radius').value=stage.radius;$('radius').disabled=!stage.clip;$('radiusOut').textContent=stage.radius+'%';
-  $('adjust').textContent=tr(adjusting?'adjustDone':'adjust');$('adjust').classList.toggle('active',adjusting);
+  tip('adjust',tr(adjusting?'adjustDone':'adjust'));$('adjust').classList.toggle('active',adjusting);
   $('adjust').setAttribute('aria-pressed',adjusting);
   $('regionBox').classList.toggle('hidden',!adjusting);$('inputbarBox').classList.toggle('adjusting',adjusting);
   $('stageNote').textContent=adjusting?tr('adjustHint'):tr(assets.bg?'noteUpload':'noteSample')+tr('noteJoin')+tr(graphic?'noteGraphic':'noteGlow');
